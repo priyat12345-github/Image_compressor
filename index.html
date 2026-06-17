@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced AI-Powered Web Image Compressor</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- JSZip for ZIP downloads -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <i class="ph ph-magic-wand"></i>
+                <h1>NeuralCompress</h1>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" title="Toggle Dark/Light Mode">
+                    <i class="ph ph-sun"></i>
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <div class="workspace" id="workspace">
+                <aside class="settings-panel glass-panel">
+                    <h3><i class="ph ph-sliders"></i> Compression Settings</h3>
+                    
+                    <div class="setting-group">
+                        <label>Smart Presets</label>
+                        <select id="preset-select">
+                            <option value="custom">Custom Settings</option>
+                            <option value="web">Web Optimized (80%, WebP)</option>
+                            <option value="email">Email Friendly (60%, WebP)</option>
+                            <option value="social">Social Media (85%, JPEG)</option>
+                            <option value="thumbnail">Thumbnail (150x150)</option>
+                            <option value="hd">HD (1280x720)</option>
+                            <option value="fhd">Full HD (1920x1080)</option>
+                            <option value="4k">4K (3840x2160)</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Output Format</label>
+                        <select id="format-select">
+                            <option value="image/jpeg">JPEG</option>
+                            <option value="image/png">PNG</option>
+                            <option value="image/webp">WebP</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Quality: <span id="quality-value">80</span>%</label>
+                        <input type="range" id="quality-slider" min="1" max="100" value="80">
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Resize Dimensions</label>
+                        <div class="dimensions-input">
+                            <input type="number" id="resize-width" placeholder="Width">
+                            <button id="link-dimensions" class="active" title="Maintain Aspect Ratio"><i class="ph ph-link"></i></button>
+                            <input type="number" id="resize-height" placeholder="Height">
+                        </div>
+                    </div>
+
+                    <div class="setting-group checkbox-group">
+                        <input type="checkbox" id="remove-exif" checked>
+                        <label for="remove-exif">Remove Metadata (EXIF) for Privacy</label>
+                    </div>
+
+                    <div class="actions-panel">
+                        <button class="btn primary" id="compress-all-btn">
+                            <i class="ph ph-arrows-in"></i> Compress All
+                        </button>
+                        <button class="btn secondary" id="download-zip-btn" disabled>
+                            <i class="ph ph-file-zip"></i> Download All (ZIP)
+                        </button>
+                        <button class="btn danger" id="clear-all-btn">
+                            <i class="ph ph-trash"></i> Clear All
+                        </button>
+                    </div>
+
+                    <div class="global-stats">
+                        <div class="stat-box">
+                            <span class="stat-label">Total Saved</span>
+                            <span class="stat-value" id="global-saved-size">0 KB</span>
+                            <span class="stat-percent" id="global-saved-percent">0%</span>
+                        </div>
+                    </div>
+                </aside>
+
+                <section class="gallery-section">
+                    <section class="upload-section glass-panel" id="upload-zone">
+                        <div class="upload-content">
+                            <i class="ph ph-cloud-arrow-up upload-icon"></i>
+                            <h2>Drag & Drop Images Here</h2>
+                            <p>or click to browse files</p>
+                            <p class="sub-text">Supports JPEG, PNG, WebP, GIF, BMP (Max 20 images at once)</p>
+                            <p class="sub-text">You can also paste images from clipboard</p>
+                            <button class="btn primary" onclick="document.getElementById('file-input').click()">
+                                <i class="ph ph-folder-open"></i> Browse Files
+                            </button>
+                            <input type="file" id="file-input" multiple accept="image/jpeg, image/png, image/webp, image/gif, image/bmp" style="display: none;">
+                        </div>
+                    </section>
+
+                    <div class="gallery-header hidden" id="gallery-header">
+                        <h3><i class="ph ph-image"></i> Images (<span id="image-count">0</span>)</h3>
+                        <button class="btn secondary" onclick="document.getElementById('file-input').click()" style="padding: 6px 12px; font-size: 0.85rem;">
+                            <i class="ph ph-plus"></i> Add More
+                        </button>
+                    </div>
+                    <div class="image-grid" id="image-grid">
+                        <!-- Image cards will be injected here -->
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Before/After Comparison -->
+    <div class="modal hidden" id="comparison-modal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h3>Before & After Comparison</h3>
+                <button class="close-modal"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="comparison-container" id="comparison-container">
+                    <img id="compare-after" src="" alt="Compressed">
+                    <img id="compare-before" src="" alt="Original">
+                    <div class="comparison-slider" id="comparison-slider">
+                        <div class="slider-button"><i class="ph ph-arrows-left-right"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
